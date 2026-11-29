@@ -18,7 +18,9 @@ const live=readFileSync("cloudflare/gavhah/worker.ts","utf8");
 
 test("Yemot owner switch only changes root API callback on original existing hotline",()=>{
  assert.match(src,/const cloudflareIvrCallback="https:\/\/gavhah-cloudflare-native\.gavhah-copy\.workers\.dev\/api\/yemot\/ivr"/);
- assert.match(src,/const previousIvrCallback="https:\/\/gavhah\.onrender\.com\/api\/yemot\/ivr"/);
+ assert.match(src,/const previousIvrCallbacks: readonly string\[\] = \[/);
+ assert.match(src,/gavhah\.onrender\.com\/api\/yemot\/ivr/);
+ assert.match(src,/gavhah-cloudflare-native\.gavhah-copy\.workers\.dev\/api\/yemot\/ivr/);
  assert.match(src,/conn\.line_number!=="6055621286"/);
  assert.match(src,/item\.target_path!=="\/"/);
  assert.match(src,/path:"ivr2:\/",type:"api",api_link:cloudflareIvrCallback/);
@@ -43,8 +45,8 @@ test("Yemot read-only preflight rejects a changed secret or callback",()=>{
  assert.match(src,/api_add_0/);
  assert.match(src,/entryKey=/);
  assert.match(src,/createHash\("sha256"\)\.update\(supplied\)/);
- assert.match(src,/safeToSwitch=keyOk&&providerEndpoint===previousIvrCallback/);
- assert.match(src,/item\.saved_callback!==previousIvrCallback/);
+ assert.match(src,/safeToSwitch=keyOk&&previousIvrCallbacks\.includes\(String\(providerEndpoint\|\|""\)\)/);
+ assert.match(src,/!previousIvrCallbacks\.includes\(String\(item\.saved_callback\|\|""\)\)/);
 });
 test("Cloudflare independent Yemot API enabled, SignalWire and secret never leaked",()=>{
  assert.match(live,/yemotPhoneCallbacksEnabled/);
