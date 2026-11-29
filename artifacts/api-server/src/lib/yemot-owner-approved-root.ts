@@ -4,7 +4,7 @@ import { logger } from "./logger";
 
 const LINE = "6055621286";
 const ROOT = "ivr2:";
-const WEBHOOK = "https://gavhah.onrender.com/api/yemot/ivr";
+const WEBHOOK = "https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/yemot/ivr";
 const PROVIDER = "https://www.call2all.co.il/ym/api/";
 type Credential = {
   token_nonce: string;
@@ -63,7 +63,7 @@ async function provider(token:string, method:string, data:Record<string,string>)
  *   children and action state are controlled by our server, NOT child menus.
  */
 export async function activateOwnerApprovedYemotRoot():Promise<void> {
-  if (process.env.NODE_ENV !== "production") return;
+  if (process.env.NODE_ENV !== "production" || process.env.CF_WORKER_RUNTIME === "1") return;
   let claimed=false;
   let requestAttempted=false;
   let providerAccepted=false;
