@@ -12,7 +12,7 @@ import { logger } from "./logger";
 const LINE="6055621286";
 const PATH="4444";
 const API="https://www.call2all.co.il/ym/api/";
-const WEBHOOK="https://gavhah.onrender.com/api/yemot/ivr/4444";
+const WEBHOOK="https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/yemot/ivr/4444";
 type Credential={token_nonce:string;token_ciphertext:string;token_tag:string;line_number:string;last_verified_at:Date|null;enabled:boolean};
 
 function encryptionKey():Buffer {
@@ -50,7 +50,7 @@ function directoryName(entry:any):string{
  return raw.trim().replace(/\/+$/,"").split(/[/:]/).pop()||"";
 }
 export async function installCampaign4444Once():Promise<void>{
- if(process.env.NODE_ENV!=="production")return;
+ if(process.env.NODE_ENV!=="production"||process.env.CF_WORKER_RUNTIME==="1")return;
  const claimed=await pool.query(
   "UPDATE public.gavhah_yemot_ivr_install "+
   "SET provider_summary=jsonb_set(COALESCE(provider_summary,'{}'::jsonb),'{campaign4444}','{\"state\":\"installing\"}'::jsonb,true),updated_at=now() "+
@@ -88,7 +88,7 @@ export async function installCampaign4444Once():Promise<void>{
   const storedHash=String(registered?.callback_hash||"");
   const rootVerified=registered?.state==="live"&&
    setting("type")==="api"&&
-   setting("api_link")==="https://gavhah.onrender.com/api/yemot/ivr"&&
+   setting("api_link")==="https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/yemot/ivr"&&
    /^[a-f0-9]{64}$/.test(remoteHash)&&/^[a-f0-9]{64}$/.test(storedHash)&&
    timingSafeEqual(Buffer.from(remoteHash,"hex"),Buffer.from(storedHash,"hex"));
   if(!rootVerified)
