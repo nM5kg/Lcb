@@ -6,7 +6,7 @@ import type {Request,Response} from "express";
 // membership records across Gavhah and Campaign Center. An authenticated
 // Yemot /4444 callback is forwarded as a signed DTMF-only request to the
 // independently authenticated Campaign Center service.
-const SERVICE="https://gavhah-campaign-center.onrender.com/api/yemot/gavhah-bridge";
+const SERVICE=process.env.CF_CAMPAIGN_CENTER_BRIDGE_URL||"https://gavhah-campaign-center.gavhah-copy.workers.dev/api/yemot/gavhah-bridge";
 const textReply=(res:Response,msg:string)=>{
  const speech=msg.replace(/[^ -~]/g," ").replace(/[&=,#;\r\n]/g," ").slice(0,270);
  res.type("text/plain; charset=utf-8").set("Cache-Control","no-store")
