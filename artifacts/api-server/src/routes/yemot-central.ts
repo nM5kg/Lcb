@@ -7,7 +7,7 @@ const router = Router();
 const cloudflareIvrCallback = "https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/yemot/ivr";
 const previousIvrCallbacks: readonly string[] = [
   "https://gavhah.onrender.com/api/yemot/ivr",
-  "https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/yemot/ivr"
+  "https://gavhah-cloudflare-native.keygovhh.workers.dev/api/yemot/ivr"
 ];
 
 type ProviderRow = {
