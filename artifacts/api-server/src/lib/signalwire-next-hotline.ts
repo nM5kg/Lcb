@@ -13,7 +13,7 @@ import {isProtectedSignalWireNumber,normalizedSignalWireNumber} from "./signalwi
  * Provider credentials, old Yemot config, and existing /4444 are untouched.
  */
 export const SIGNALWIRE_URL=process.env.CF_WORKER_RUNTIME==="1"
- ? "https://gavhah-cloudflare-native.keygovhh.workers.dev/api/signalwire/next-ivr"
+ ? "https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/signalwire/next-ivr"
  : "https://gavhah.onrender.com/api/signalwire/next-ivr";
 
 type SimpleForm=Record<string,string>;
