@@ -31,7 +31,7 @@ async function request(token:string,action:string,params:Record<string,string>):
 // files, directories, user recordings and API secret are left unchanged.
 // UpdateExtension only changes listed root ext.ini keys.
 export async function applyYemotVoiceRepair():Promise<void>{
- if(process.env.NODE_ENV!=="production")return;
+ if(process.env.NODE_ENV!=="production"||process.env.CF_WORKER_RUNTIME==="1")return;
  let token="";
  let claimed=false;
  let attempted=false;
