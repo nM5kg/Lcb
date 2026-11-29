@@ -4,6 +4,12 @@ import { pool } from "@workspace/db";
 import { requireAuth, getCurrentSessionUser } from "../middlewares/auth";
 
 const router = Router();
+const cloudflareIvrCallback = "https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/yemot/ivr";
+const previousIvrCallbacks: readonly string[] = [
+  "https://gavhah.onrender.com/api/yemot/ivr",
+  "https://gavhah-cloudflare-native.keygovhh.workers.dev/api/yemot/ivr"
+];
+
 type ProviderRow = {
   token_nonce: string; token_ciphertext: string; token_tag: string;
   line_number: string; enabled: boolean; last_verified_at: string | null;
@@ -11,6 +17,13 @@ type ProviderRow = {
 };
 const table = "public.gavhah_yemot_global";
 const err = (res: Response, status: number, message: string) => res.status(status).json({ error: message });
+const blockProviderWriteOnCopyWorker = (res: Response): boolean => {
+  if (process.env.CF_WORKER_RUNTIME === "1" && process.env.CF_YEMOT_PROVIDER_WRITES_ENABLED !== "true") {
+    err(res, 403, "Yemot provider writes are disabled on the Cloudflare staging Worker; no provider setting was changed.");
+    return true;
+  }
+  return false;
+};
 const isSameOrigin = (req: Request) => {
   const origin = req.get("origin");
   const host = req.get("x-forwarded-host") || req.get("host");
@@ -27,7 +40,7 @@ const key = (): Buffer | null => {
 };
 const encode = (token: string) => {
   const secret = key();
-  if (!secret) throw Object.assign(new Error("Set YEMOT_ENCRYPTION_KEY on Gavhah Render before saving"), { status: 503 });
+  if (!secret) throw Object.assign(new Error("Set YEMOT_ENCRYPTION_KEY as a Cloudflare Worker secret before saving"), { status: 503 });
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", secret, nonce);
   cipher.setAAD(Buffer.from("gavhah:yemot:platform:v1"));
@@ -271,6 +284,7 @@ router.post("/admin/yemot/install-root", requireAuth, admin, wrap(async(_req,res
  err(res,410,"Root installation is permanently disabled. Use add-only isolated extension.");
 }));
 router.post("/admin/yemot/install-child",requireAuth,admin,wrap(async(req,res)=>{
+ if(blockProviderWriteOnCopyWorker(res))return;
  const line="6055621286";
  if(req.body?.confirm!=="ADD_ONLY_6055621286"){
   err(res,400,"Explicit approval to add only an unused child extension required");return;
@@ -339,7 +353,7 @@ router.post("/admin/yemot/install-child",requireAuth,admin,wrap(async(req,res)=>
    })]);
   const answer=await callProvider("UpdateExtension",{
    path:"ivr2:"+candidate,type:"api",title:"Gavhah API Gateway",
-   api_link:"https://gavhah.onrender.com/api/yemot/ivr",api_url_post:"yes",
+   api_link:"https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/yemot/ivr",api_url_post:"yes",
    api_add_0:"entryKey="+callbackSecret,language:"en"
   });
   if(answer?.responseStatus!=="OK")throw Error("Yemot did not accept the new child extension");
@@ -389,10 +403,8 @@ router.get("/yemot/service/status", wrap(async (req, res) => {
  * Owner-only Cloudflare cutover of the EXISTING root API callback.
  * Never change the hotline's number, child extensions, audio, recordings,
  * provider token, any settings other than root api_link, or SignalWire.
- * Fail closed if provider state differs from the saved Render baseline.
+ * Fail closed if provider state differs from the saved known callback baseline.
  */
-const cloudflareIvrCallback="https://gavhah-cloudflare-native.keygovhh.workers.dev/api/yemot/ivr";
-const previousIvrCallback="https://gavhah.onrender.com/api/yemot/ivr";
 const cloudflareSwitchPath="/admin/yemot/cloudflare-switch";
 type ProviderText={responseStatus?:string;contents?:string;message?:string};
 async function yemotProviderCall(token:string,action:"GetTextFile"|"UpdateExtension",params:Record<string,string>){
@@ -467,7 +479,7 @@ router.get(cloudflareSwitchPath,requireAuth,admin,wrap(async(_req,res)=>{
 <meta name="referrer" content="no-referrer"><title>גבהה — ימות צו Cloudflare</title>
 <style>body{background:#f3f6fa;color:#16243a;font:16px/1.6 system-ui,Arial,sans-serif;margin:0;padding:24px}main{max-width:650px;margin:auto;background:white;padding:24px;border:1px solid #dbe3ee;border-radius:18px}h1{font-size:23px}button{border:0;background:#164f8a;color:white;border-radius:9px;padding:12px 17px;margin:8px 0 8px 8px;font-size:16px;cursor:pointer}button:disabled{background:#91a4b8}.ghost{background:#e6eef8;color:#173c67}.status{background:#edf2f7;border-radius:8px;padding:12px;margin:14px 0;white-space:pre-wrap;overflow-wrap:anywhere}small{color:#43536a}code{direction:ltr;display:block;text-align:left;overflow-wrap:anywhere}a{color:#164f8a}</style></head>
 <body><main><h1>גבהה — ימות־המשיח אויף Cloudflare</h1>
-<p>די עקזיסטירנדע טעלעפאן נומער, מעניוס, ריקארדירונגען און עקסטענשאנס בלייבן. נאר דער API־Callback ווערט געטוישט פון Render צו Cloudflare, נאכן דורכקוקן דעם עכטן ימות־חשבון.</p>
+<p>די עקזיסטירנדע טעלעפאן נומער, מעניוס, ריקארדירונגען און עקסטענשאנס בלייבן. נאר דער עקזיסטירנדיקער API־Callback ווערט געטוישט צום Cloudflare copy Worker, נאכן דורכקוקן דעם עכטן ימות־חשבון.</p>
 <small>דער פראוויידער־ענדערונג איז אומקערבאר דורך דער אלטער באשטעטיגטער לינק. קיין פארוואלטונג־פעסווארד ווערט נישט געוויזן.</small>
 <div class="status" id="state">איצטיקער אפגעהיטענער Callback: <code id="callback">Loading</code></div>
 <button class="ghost" id="check">1. זיכערהייט־דורכקוק</button>
@@ -498,15 +510,16 @@ router.get(cloudflareSwitchPath+"/verify",requireAuth,admin,wrap(async(_req,res)
  const c=await pool.query("SELECT callback_hash FROM public.gavhah_yemot_ivr_install WHERE id=1");
  const keyOk=verifiedProviderRoot(root,c.rows[0]?.callback_hash||"");
  const providerEndpoint=root.api_link||null;
- const safeToSwitch=keyOk&&providerEndpoint===previousIvrCallback&&
-    status.configuredCallback===previousIvrCallback;
+ const safeToSwitch=keyOk&&previousIvrCallbacks.includes(String(providerEndpoint||""))&&
+    status.configuredCallback===providerEndpoint;
  res.set("Cache-Control","private, no-store");
  res.json({safeToSwitch,providerCallback:providerEndpoint,cloudflareCallback:cloudflareIvrCallback,
   savedCallback:status.configuredCallback,credentialsMatch:keyOk,
-  message:safeToSwitch?"The current Yemot root and pairing key match; changing only api_link is permitted.":
+  message:safeToSwitch?"The current Yemot root and pairing key match; changing only api_link to the Cloudflare copy is permitted.":
    "Provider settings have changed or are not verified. No modification is permitted."});
 }));
 router.post(cloudflareSwitchPath,requireAuth,admin,wrap(async(req,res)=>{
+ if(blockProviderWriteOnCopyWorker(res))return;
  // This is an authenticated, explicit single-purpose owner action, not
  // a public callback. Cross-site and missing-Origin requests are rejected.
  if(!req.get("origin")||!isSameOrigin(req)||req.body?.confirm!=="SWITCH_ONLY_YEMOT_TO_CLOUDFLARE"){
@@ -514,7 +527,7 @@ router.post(cloudflareSwitchPath,requireAuth,admin,wrap(async(req,res)=>{
  }
  const lock=await pool.connect();
  let providerModified=false;
- let originalCallback=previousIvrCallback;
+ let originalCallback="";
  let providerToken="";
  try{
   await lock.query("BEGIN");
@@ -534,12 +547,13 @@ router.post(cloudflareSwitchPath,requireAuth,admin,wrap(async(req,res)=>{
    await lock.query("COMMIT");
    res.json({ok:true,alreadyConfigured:true,message:"Cloudflare is already recorded; verify the real phone with a physical call."});return;
   }
-  if(item.saved_callback!==previousIvrCallback)throw Error("Saved callback differs; no write permitted");
+  if(!previousIvrCallbacks.includes(String(item.saved_callback||"")))throw Error("Saved callback differs; no write permitted");
   // Confirm the line's original API pairing secret is intact.
   providerToken=decode(conn);
   const before=await readProviderRoot(providerToken);
+  originalCallback=String(before.api_link||"");
   if(!verifiedProviderRoot(before,item.callback_hash)||
-     before.api_link!==previousIvrCallback){
+     !previousIvrCallbacks.includes(originalCallback)||originalCallback!==item.saved_callback){
    throw Error("Provider root callback or secure pairing key differs. Stop without changes.");
   }
   const changed=await yemotProviderCall(providerToken,"UpdateExtension",{
@@ -556,7 +570,7 @@ router.post(cloudflareSwitchPath,requireAuth,admin,wrap(async(req,res)=>{
    "UPDATE public.gavhah_yemot_ivr_install SET "+
    "provider_summary=provider_summary||jsonb_build_object('apiEndpoint',$1,'cloudflareCutoverVerifiedAt',now(),'previousCallback',$2),"+
    "safe_message='Provider callback switched to Cloudflare and read back. Physical telephone test still required.',updated_at=now() WHERE id=1",
-   [cloudflareIvrCallback,previousIvrCallback]);
+   [cloudflareIvrCallback,originalCallback]);
   await lock.query("COMMIT");
   res.set("Cache-Control","no-store");
   res.json({ok:true,providerVerified:true,message:"Yemot now points at Cloudflare. The API key, root content and recordings were preserved. Complete a real telephone test.",callback:cloudflareIvrCallback,physicalCallTest:false});
