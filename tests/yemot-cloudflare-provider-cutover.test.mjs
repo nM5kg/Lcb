@@ -17,7 +17,7 @@ const src=readFileSync("artifacts/api-server/src/routes/yemot-central.ts","utf8"
 const live=readFileSync("cloudflare/gavhah/worker.ts","utf8");
 
 test("Yemot owner switch only changes root API callback on original existing hotline",()=>{
- assert.match(src,/const cloudflareIvrCallback="https:\/\/gavhah-cloudflare-native\.keygovhh\.workers\.dev\/api\/yemot\/ivr"/);
+ assert.match(src,/const cloudflareIvrCallback="https:\/\/gavhah-cloudflare-native\.gavhah-copy\.workers\.dev\/api\/yemot\/ivr"/);
  assert.match(src,/const previousIvrCallback="https:\/\/gavhah\.onrender\.com\/api\/yemot\/ivr"/);
  assert.match(src,/conn\.line_number!=="6055621286"/);
  assert.match(src,/item\.target_path!=="\/"/);
