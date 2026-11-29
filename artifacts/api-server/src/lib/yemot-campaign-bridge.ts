@@ -6,7 +6,7 @@ import type {Request,Response} from "express";
 // membership records across Gavhah and Campaign Center. An authenticated
 // Yemot /4444 callback is forwarded as a signed DTMF-only request to the
 // independently authenticated Campaign Center service.
-const SERVICE=process.env.CF_CAMPAIGN_CENTER_BRIDGE_URL||"https://gavhah-campaign-center.gavhah-copy.workers.dev/api/yemot/gavhah-bridge";
+const SERVICE=String(process.env.CF_CAMPAIGN_CENTER_BRIDGE_URL||"").trim();
 const textReply=(res:Response,msg:string)=>{
  const speech=msg.replace(/[^ -~]/g," ").replace(/[&=,#;\r\n]/g," ").slice(0,270);
  res.type("text/plain; charset=utf-8").set("Cache-Control","no-store")
@@ -14,7 +14,8 @@ const textReply=(res:Response,msg:string)=>{
 };
 export async function forwardCampaign4444(req:Request,res:Response):Promise<void>{
  const shared=process.env.CC_GAVHAH_BRIDGE_SECRET||"";
- if(shared.length<40){res.status(503);textReply(res,"Campaign Center connection is not configured.");return;}
+ if(shared.length<40||!SERVICE){res.status(503);textReply(res,"Campaign Center Cloudflare connection is not configured.");return;}
+ try{const target=new URL(SERVICE);if(target.protocol!=="https:"||target.hostname.endsWith(".onrender.com")||target.username||target.password){res.status(503);textReply(res,"Campaign Center Cloudflare connection is not configured.");return;}}catch{res.status(503);textReply(res,"Campaign Center Cloudflare connection is not configured.");return;}
  const installed=(await pool.query(
   "SELECT enabled FROM public.gavhah_yemot_global WHERE id=1"
  )).rows[0]?.enabled;
