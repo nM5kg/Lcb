@@ -6,8 +6,8 @@ import signalwireCredentialsRouter,{readSignalWireInventory} from "./signalwire-
 import {normalizedSignalWireNumber,isProtectedSignalWireNumber} from "../lib/signalwire-number-safety";
 
 const router=Router();
-const CALLBACK="https://gavhah.onrender.com/api/yemot/next-ivr";
-const SIGNALWIRE_CALLBACK="https://gavhah.onrender.com/api/signalwire/next-ivr";
+const CALLBACK="https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/yemot/next-ivr";
+const SIGNALWIRE_CALLBACK="https://gavhah-cloudflare-native.gavhah-copy.workers.dev/api/signalwire/next-ivr";
 const signalwireSigningKey=()=>String(process.env.SIGNALWIRE_SIGNING_KEY||"");
 const digits=/^[0-9]{7,15}$/;
 async function assertSafeSignalWireCandidate(candidateNumber:string){
@@ -143,7 +143,7 @@ router.post("/prepare-test",wrap(async(req,res)=>{
   err(res,409,"This provider needs its own webhook adapter before an incoming call test. No old settings have been changed.");return;
  }
  if(existing.provider_kind==="signalwire"&&signalwireSigningKey().length<24){
-  err(res,503,"Set SIGNALWIRE_SIGNING_KEY in Gavhah Render Environment first. Never put the signing key in the website form.");return;
+  err(res,503,"Set SIGNALWIRE_SIGNING_KEY as a Cloudflare Worker secret first. Never put the signing key in the website form.");return;
  }
  if(!digits.test(existing.candidate_number)){
   err(res,409,"Enter the new number before preparing a test callback");return;
